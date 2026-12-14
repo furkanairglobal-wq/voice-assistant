@@ -1,98 +1,18 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Ibrahim Celik - AI Voice & Data Cockpit</title>
-  <script src="https://botframework.com"></script>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://msauth.net"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body, html {
-      height: 100%; margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: #f0f2f5; display: flex; flex-direction: column;
-    }
-    #header {
-      background: #0f172a; color: white; padding: 12px 24px;
-      display: flex; justify-content: space-between; align-items: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-    }
-    #header h1 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px; }
-    .controls { display: flex; align-items: center; gap: 12px; }
-    select, button { padding: 7px 14px; border-radius: 6px; border: none; font-size: 14px; cursor: pointer; font-weight: 600; }
-    #loginBtn { background: #0078d4; color: white; }
-    #loginBtn:hover { background: #005a9e; }
-    #main-container {
-      display: flex; flex: 1; overflow: hidden; padding: 16px; gap: 16px;
-    }
-    #chat-panel {
-      width: 390px; background: white; border-radius: 12px;
-      display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-    }
-    .panel-title {
-      padding: 12px 16px; background: #1e293b; color: white; font-weight: 600; font-size: 14px;
-    }
-    #webchat { flex: 1; overflow: hidden; }
-    #visual-panel {
-      flex: 1; background: white; border-radius: 12px;
-      display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-    }
-    #visual-content {
-      flex: 1; padding: 24px; overflow-y: auto; line-height: 1.6; color: #1e293b;
-    }
-    .empty-state {
-      height: 100%; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; color: #64748b; text-align: center;
-    }
-    .data-card {
-      background: #f8fafc; border-left: 4px solid #0078d4; padding: 20px;
-      border-radius: 8px; margin-bottom: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.04);
-    }
-    .data-card table { width: 100%; border-collapse: collapse; margin-top: 12px; background: white; }
-    .data-card th, .data-card td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; }
-    .data-card th { background: #0078d4; color: white; }
-  </style>
-</head>
-<body>
-  <div id="header">
-    <h1>🎙️ Alex Morgan - Voice & Data Cockpit</h1>
-    <div class="controls">
-      <select id="langSelect">
-        <option value="en-US" selected>English (US)</option>
-        <option value="tr-TR">Türkçe (TR)</option>
-      </select>
-      <button id="loginBtn" onclick="signIn()">🔐 Microsoft ile Giriş Yap</button>
-    </div>
-  </div>
-
-  <div id="main-container">
-    <div id="chat-panel">
-      <div class="panel-title">💬 Sesli İletişim / Voice Control</div>
-      <div id="webchat" role="main"></div>
-    </div>
-
-    <div id="visual-panel">
-      <div class="panel-title">📊 Canlı Veri Sahnesi / Live Agent Output</div>
-      <div id="visual-content">
-        <div class="empty-state">
-          <h2>Önce sağ üstten Microsoft hesabınızla giriş yapın</h2>
           <p>Giriş yaptıktan sonra mikrofona basıp Alex Morgan ile konuşabilirsiniz. Tüm veriler burada görselleştirilecektir.</p>
         </div>
       </div>
     </div>
   </div>
-
   <script>
     const clientId = '44afd0d8-1c3f-4402-81f9-fb997bffe5f4';
     const tenantId = 'f704ab1a-3e34-4240-bfe5-b8fce4f8d452';
+    const authority = 'https://login.microsoftonline.com/f704ab1a-3e34-4240-bfe5-b8fce4f8d452';
+    const redirectUri = 'https://furkanairglobal-wq.github.io/voice-assistant/';
     const directLineSecret = '3hKz89airLFra4sc04sDkO0Q0InwYK1G9Q21XcRnWF22Y3WKLLOcJQQJ99CLACi5YpzAArohAAABAZBS4Z5p.8GITzvhXxxV9vuB3h5wigPHtrVQzWwInLwOBynNXZJ2HY5IV3ExVJQQJ99CLACi5YpzAArohAAABAZBS2h7W';
-
     let msalInstance = null;
     let userAccount = null;
-
-    function initMsal() {
+    let store = null;
+    async function initMsal() {
       if (!window.msal) {
         alert('Microsoft giriş kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.');
         return false;
@@ -101,39 +21,35 @@
         msalInstance = new window.msal.PublicClientApplication({
           auth: {
             clientId: clientId,
-            authority: `https://microsoftonline.com{tenantId}`,
-            redirectUri: 'https://github.io'
+            authority: authority,
+            redirectUri: redirectUri
           }
         });
+        await msalInstance.initialize();
       }
       return true;
     }
-
     async function signIn() {
       try {
-        if (!initMsal()) return;
+        if (!await initMsal()) return;
         const loginResponse = await msalInstance.loginPopup({ scopes: ['User.Read'] });
         userAccount = loginResponse.account;
         document.getElementById('loginBtn').innerText = `✅ ${userAccount.name}`;
         document.getElementById('loginBtn').style.background = '#107c10';
-        startChat(document.getElementById('langSelect').value);
+        await startChat(document.getElementById('langSelect').value);
       } catch (err) {
-        alert('Giriş hatası: ' + err.message);
+        alert('Giriş hatası: ' + (err && err.message ? err.message : err));
       }
     }
-
     async function getDirectLineToken() {
       const bodyPayload = userAccount ? { user: { id: userAccount.homeAccountId, name: userAccount.name } } : {};
-      let res = await fetch('https://botframework.com', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${directLineSecret}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(bodyPayload)
-      });
-      if (!res.ok) {
-        res = await fetch('https://botframework.com', {
+      const endpoints = [
+        'https://europe.directline.botframework.com/v3/directline/tokens/generate',
+        'https://directline.botframework.com/v3/directline/tokens/generate'
+      ];
+      let res = null;
+      for (const url of endpoints) {
+        res = await fetch(url, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${directLineSecret}`,
@@ -141,40 +57,50 @@
           },
           body: JSON.stringify(bodyPayload)
         });
+        if (res.ok) break;
+      }
+      if (!res || !res.ok) {
+        throw new Error('Token alınamadı. Copilot Studio ajanının Publish edildiğinden emin olun.');
       }
       const data = await res.json();
       return data.token;
     }
-
-    const store = window.WebChat.createStore({}, ({ dispatch }) => next => action => {
-      if (action.type === 'DIRECT_LINE/INCOMING_ACTIVITY') {
-        const activity = action.payload.activity;
-        if (activity.from && activity.from.role === 'bot' && activity.text) {
-          renderVisualData(activity.text);
-        }
+    function getStore() {
+      if (store) return store;
+      if (!window.WebChat) {
+        throw new Error('Web Chat kütüphanesi yüklenemedi.');
       }
-      return next(action);
-    });
-
+      store = window.WebChat.createStore({}, ({ dispatch }) => next => action => {
+        if (action.type === 'DIRECT_LINE/INCOMING_ACTIVITY') {
+          const activity = action.payload.activity;
+          if (activity.from && activity.from.role === 'bot' && activity.text) {
+            renderVisualData(activity.text);
+          }
+        }
+        return next(action);
+      });
+      return store;
+    }
     function renderVisualData(markdownText) {
       const container = document.getElementById('visual-content');
       if (container.querySelector('.empty-state')) container.innerHTML = '';
       const card = document.createElement('div');
       card.className = 'data-card';
       const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      card.innerHTML = `<div style="font-size:12px; color:#64748b; margin-bottom:6px;">🕒 ${time} — Alex Morgan</div>` + marked.parse(markdownText);
+      const html = window.marked && typeof window.marked.parse === 'function'
+        ? window.marked.parse(markdownText)
+        : markdownText;
+      card.innerHTML = `<div style="font-size:12px; color:#64748b; margin-bottom:6px;">🕒 ${time} — Alex Morgan</div>` + html;
       container.prepend(card);
     }
-
     async function startChat(selectedLocale) {
       const token = await getDirectLineToken();
       const webSpeechPonyfillFactory = await window.WebChat.createBrowserWebSpeechPonyfillFactory();
-
       window.WebChat.renderWebChat(
         {
           directLine: window.WebChat.createDirectLine({ token, webSocket: false }),
           webSpeechPonyfillFactory,
-          store,
+          store: getStore(),
           userID: userAccount ? userAccount.homeAccountId : 'user1',
           username: userAccount ? userAccount.name : 'User',
           locale: selectedLocale,
@@ -191,7 +117,6 @@
         document.getElementById('webchat')
       );
     }
-
     document.getElementById('langSelect').addEventListener('change', (e) => {
       if (userAccount) startChat(e.target.value);
     });
