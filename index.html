@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Alex Morgan - AI Voice & Data Cockpit</title>
+  <title>Ibrahim Celik - AI Voice & Data Cockpit</title>
   <script src="https://botframework.com"></script>
   <script src="https://jsdelivr.net"></script>
   <script src="https://msauth.net"></script>
@@ -89,19 +89,29 @@
     const tenantId = 'f704ab1a-3e34-4240-bfe5-b8fce4f8d452';
     const directLineSecret = '3hKz89airLFra4sc04sDkO0Q0InwYK1G9Q21XcRnWF22Y3WKLLOcJQQJ99CLACi5YpzAArohAAABAZBS4Z5p.8GITzvhXxxV9vuB3h5wigPHtrVQzWwInLwOBynNXZJ2HY5IV3ExVJQQJ99CLACi5YpzAArohAAABAZBS2h7W';
 
-    const msalConfig = {
-      auth: {
-        clientId: clientId,
-        authority: `https://microsoftonline.com{tenantId}`,
-        redirectUri: 'https://github.io'
-      }
-    };
-
-    const msalInstance = new msal.PublicClientApplication(msalConfig);
+    let msalInstance = null;
     let userAccount = null;
+
+    function initMsal() {
+      if (!window.msal) {
+        alert('Microsoft giriş kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.');
+        return false;
+      }
+      if (!msalInstance) {
+        msalInstance = new window.msal.PublicClientApplication({
+          auth: {
+            clientId: clientId,
+            authority: `https://microsoftonline.com{tenantId}`,
+            redirectUri: 'https://github.io'
+          }
+        });
+      }
+      return true;
+    }
 
     async function signIn() {
       try {
+        if (!initMsal()) return;
         const loginResponse = await msalInstance.loginPopup({ scopes: ['User.Read'] });
         userAccount = loginResponse.account;
         document.getElementById('loginBtn').innerText = `✅ ${userAccount.name}`;
