@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <title>AI Voice & Data Cockpit</title>
-  <script src="https://cdn.botframework.com/botframework-webchat/latest/webchat.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="./webchat.js"></script>
+  <script src="./marked.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body, html {
@@ -87,8 +87,8 @@
     async function getToken() {
       if (currentToken) return currentToken;
       const endpoints = [
-        'https://europe.directline.botframework.com/v3/directline/tokens/generate',
-        'https://directline.botframework.com/v3/directline/tokens/generate'
+        'https://botframework.com',
+        'https://botframework.com'
       ];
       for (const url of endpoints) {
         const res = await fetch(url, {
